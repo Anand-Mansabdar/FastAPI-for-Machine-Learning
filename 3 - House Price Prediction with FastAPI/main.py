@@ -43,7 +43,7 @@ def health():
 def predict(house: HouseFeatures):
   try:
     input_data = pd.DataFrame([{
-      "MidInc": house.MedInc,
+      "MedInc": house.MedInc,
       "HouseAge": house.HouseAge,
       "AveRooms": house.AveRooms,
       "AveBedrms": house.AveBedrms,
@@ -53,7 +53,7 @@ def predict(house: HouseFeatures):
       "Longitude": house.Longitude
     }])
     
-    predicted = model.predict(input)[0]
+    predicted = model.predict(input_data)[0]
     price_usd = predicted * 100000
     
     return {
@@ -73,17 +73,17 @@ async def predict_file(file: UploadFile=File(...)):
     raise HTTPException(status_code=400, detail="Please upload a csv file only")
   
   contents = await file.read()
-  df = pd.DataFrame(io.BytesIO(contents))
+  df = pd.read_csv(
+    io.BytesIO(contents),
+    sep="\t",
+    engine='python'
+  )
+  df.columns = [col.strip() for col in df.columns]
   
-  required_columns = ['MedInc',
-  'HouseAge',
-  'AveRooms',
-  'AveBedrms',
-  'Population',
-  'AveOccup',
-  'Latitude',
-  'Longitude'
- ]
+  required_columns = [
+    'MedInc', 'HouseAge', 'AveRooms', 'AveBedrms',
+    'Population', 'AveOccup', 'Latitude', 'Longitude'
+  ]
   
   missing_columns = [
     col for col in required_columns
@@ -104,6 +104,8 @@ async def predict_file(file: UploadFile=File(...)):
   
   try:
     predictions = model.predict(df[required_columns])
+    
+    df["predicted_columns_usd"] = predictions
     
     df["predicted_columns_usd"] = df["predicted_columns_usd"].apply(lambda x: f"${x:,.0f}")
     

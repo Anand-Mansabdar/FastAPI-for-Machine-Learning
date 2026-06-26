@@ -1,3 +1,5 @@
 .venv
 house_features.joblib
 house_model.joblib
+predictions_.csv
+__pycache__
