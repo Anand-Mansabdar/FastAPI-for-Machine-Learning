@@ -1,0 +1,3 @@
+.venv
+house_features.joblib
+house_model.joblib
